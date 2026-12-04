@@ -131,7 +131,7 @@ label.f{display:block;font-weight:700;margin:10px 0 4px}
 /* Termostat-tjek område D – midlertidig app til omfortrådning og funktionstest af termostat i badekabiner.
  * Deler data med holdet via samme Supabase-projekt og samme fælles kode som Stejlepladsen-appen.
  * Alle rækker ligger i tabellen "meta" med nøgler, der starter med "termD:" – de kan slettes samlet, når arbejdet er afleveret. */
-const APP_VERSION = "1.11";   // skal være det samme tal som i version.json – ret begge ved hver ny version
+const APP_VERSION = "1.12";   // skal være det samme tal som i version.json – ret begge ved hver ny version
 const CFG = {
   url: "https://zaktjknwboubewatrhlj.supabase.co",
   key: "sb_publishable_0cosreRI4xExKF1ZPzbhMg_tSB4Uozw",
@@ -140,7 +140,36 @@ const CFG = {
   photo: "termD-"          // KS-billeder ligger i den fælles billedmappe som termD-ks1-f.jpg (før) / -e.jpg (efter)
 };
 const KS_IDS = ["ks1", "ks2", "ks3", "ks4", "ks5"];
-const SHARED_IDS = [...KS_IDS, "obs"];        // delte poster, der ikke er boliger
+// Mangelliste fra Dalux: (FMG) Forenings-mangelgennemgang, Stejlepladsen etape 1, udskrevet 2/12-2026
+const FMG = [
+  {"id": "fmg7", "nr": "FMG7", "area": "B1", "sted": "B1 · Kælder", "t": "Jordudligning", "b": "Skal beskytres og kontrol af jordleder størrelse iht. Forsyningsstørrelse"},
+  {"id": "fmg1", "nr": "FMG1", "area": "B3", "sted": "B3 · Stue · Flyndervej 3 (fælleslokale)", "t": "Brandlukning af rør", "b": "4 stk rør ikke brandlukket"},
+  {"id": "fmg2", "nr": "FMG2", "area": "B3", "sted": "B3 · Stue", "t": "Brandfuge", "b": "Brandfuge rundt om elevatordøre"},
+  {"id": "fmg5", "nr": "FMG5", "area": "B3", "sted": "B3 · Stue", "t": "Kabelindføring", "b": "Skotlamper Mulighed for vand og sne ved indførsel af kabel"},
+  {"id": "fmg22", "nr": "FMG22", "area": "C1", "sted": "C1 · Kælder", "t": "Plomber er brudt", "b": "Plomber skal udskiftes"},
+  {"id": "fmg23", "nr": "FMG23", "area": "C1", "sted": "C1 · Kælder", "t": "Korrekt opmærkning", "b": "Korrekt opmærkning af grupper som er i brug og disp."},
+  {"id": "fmg8", "nr": "FMG8", "area": "C3", "sted": "C3 · Kælder", "t": "Kabeloplægning", "b": "Kabel strammet meget til og bøjeradius udfordret"},
+  {"id": "fmg9", "nr": "FMG9", "area": "C3", "sted": "C3 · Kælder", "t": "Respekt adstand", "b": "afstand"},
+  {"id": "fmg18", "nr": "FMG18", "area": "C5", "sted": "C5 · Kælder", "t": "Lukning af tavler", "b": "Fuge ved indgang af kabler i målerramme og tavler"},
+  {"id": "fmg19", "nr": "FMG19", "area": "C5", "sted": "C5 · Kælder", "t": "Kabel oplægning", "b": "Kabel evt. Forkorte"},
+  {"id": "fmg20", "nr": "FMG20", "area": "C5", "sted": "C5 · Kælder", "t": "Opmærkning af dåser", "b": "Opmærkning af dåser generelt"},
+  {"id": "fmg21", "nr": "FMG21", "area": "C5", "sted": "C5 · Kælder", "t": "Brandlukning mangler", "b": "Manglende brandlukning"},
+  {"id": "fmg25", "nr": "FMG25", "area": "D1", "sted": "D1 · 4. sal", "t": "Manglende opmærkning", "b": ""},
+  {"id": "fmg10", "nr": "FMG10", "area": "D2", "sted": "D2 · Kælder", "t": "Aflastning", "b": "Aflastning i boks"},
+  {"id": "fmg11", "nr": "FMG11", "area": "D2", "sted": "D2 · Kælder", "t": "Opmærkning", "b": "Skal sættes som disponibel i stedet for. Gælder alle tavler"},
+  {"id": "fmg26", "nr": "FMG26", "area": "D2", "sted": "D2 · Stue", "t": "Skruer løse", "b": "Skruer ikke fastgjort i lampen"},
+  {"id": "fmg27", "nr": "FMG27", "area": "D2", "sted": "D2 · Stue", "t": "Kondens i lampe", "b": ""},
+  {"id": "fmg28", "nr": "FMG28", "area": "D2", "sted": "D2 · Stue", "t": "Vand i lamper", "b": "Vand i lamper over postkasser"},
+  {"id": "fmg29", "nr": "FMG29", "area": "D2", "sted": "D2 · 2. sal", "t": "Generel opmærkning", "b": ""},
+  {"id": "fmg30", "nr": "FMG30", "area": "D2", "sted": "D2 · Stue", "t": "Vand i lampe", "b": ""},
+  {"id": "fmg12", "nr": "FMG12", "area": "D4/D5", "sted": "D4/D5 · Kælder", "t": "Skillespor", "b": "Skillespor mangler"},
+  {"id": "fmg13", "nr": "FMG13", "area": "D4/D5", "sted": "D4/D5 · Kælder", "t": "Brandlukning af tavle", "b": "brandlukning af el tavler"},
+  {"id": "fmg14", "nr": "FMG14", "area": "D4/D5", "sted": "D4/D5 · Kælder", "t": "Plomber", "b": "Plomber mangler"},
+  {"id": "fmg15", "nr": "FMG15", "area": "D4/D5", "sted": "D4/D5 · Kælder", "t": "Bøjeradius og buk", "b": "Bøjeradius og kraftige buk"},
+  {"id": "fmg16", "nr": "FMG16", "area": "D4/D5", "sted": "D4/D5 · Kælder", "t": "For stort inførings hul", "b": "Indføringshul er for stort"},
+  {"id": "fmg17", "nr": "FMG17", "area": "D4/D5", "sted": "D4/D5 · Kælder", "t": "Brandlukning", "b": ""}
+];
+const SHARED_IDS = [...KS_IDS, "obs", ...FMG.map((f) => f.id)];        // delte poster, der ikke er boliger
 // Generelle observationer – står øverst i rapporten og kan rettes på rapportsiden
 const DEFAULT_OBS = `Ved gennemgangen har vi set de samme fejl gå igen i boligerne.
 
@@ -324,6 +353,7 @@ function render(keepScroll) {
   else if (p[0] === "liste") viewListe(p[1] || "fejl");
   else if (p[0] === "rapport") viewRapport();
   else if (p[0] === "ks") viewKs();
+  else if (p[0] === "mangler") viewFmg(p[1] || "alle");
   else viewHome();
   if (keepScroll) window.scrollTo(0, y);
 }
@@ -384,6 +414,7 @@ function viewHome() {
       ${countsHtml(c, "liste/")}
     </div>
     <button class="btn" data-go="ks" style="margin-bottom:4px">📷 Billeddokumentation (KS) · ${KS_IDS.filter((i) => rec(i).f).length} før · ${KS_IDS.filter((i) => rec(i).e).length} efter</button>
+    <button class="btn" data-go="mangler" style="margin:10px 0 4px">📋 Mangelliste (FMG) · ${FMG.filter((f) => rec(f.id).d).length} af ${FMG.length} udbedret</button>
     <h2>Opgange</h2>
     <div class="grid">${OPGANGE.map((o) => {
       const k = count(UNITS.filter((u) => u.o === o));
@@ -513,10 +544,10 @@ async function busy(btn, txt, fn) {
   btn.disabled = false; btn.textContent = old;
 }
 const pdfTxt = (t) => String(t == null ? "" : t).replace(/[\u2013\u2014]/g, "-").replace(/[^\x09\x0a\x20-\x7e\xa0-\xff]/g, "");
-function pdfFooter(doc) {
+function pdfFooter(doc, label) {
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(110);
-    doc.text(pdfTxt(`Stejlepladsen · område D · ${fmtDate(new Date().toISOString())}`), 14, 289); doc.text(`Side ${i} af ${n}`, 196, 289, { align: "right" }); }
+    doc.text(pdfTxt(`${label || "Stejlepladsen · område D"} · ${fmtDate(new Date().toISOString())}`), 14, 289); doc.text(`Side ${i} af ${n}`, 196, 289, { align: "right" }); }
 }
 async function reportPdf() {
   const JsPDF = await pdfLib(), doc = new JsPDF({ unit: "mm", format: "a4" });
@@ -690,6 +721,66 @@ document.addEventListener("input", (e) => {
   const id = e.target.closest("[data-ks]").dataset.ks, v = e.target.value;
   clearTimeout(ksT); ksT = setTimeout(() => change(id, { txt: v }), 500);
 });
+/* ---------- Mangelliste (FMG): afkrydsning + note pr. mangel ---------- */
+function fmgHtml(f) {
+  const r = rec(f.id);
+  return `<div class="unit ${r.d ? "ok" : ""}" data-fmg="${f.id}">
+    <div class="uhead"><div class="uname">${esc(f.t)}</div><span class="muted small">${f.nr}</span></div>
+    <div class="utype">${esc(f.sted)}${f.b ? ` · ${esc(f.b)}` : ""}</div>
+    <button class="pick ok ${r.d ? "on" : ""}" data-fmgdone style="width:100%;min-height:56px">${r.d ? "✓ Udbedret" : "Markér som udbedret"}</button>
+    <textarea data-fmgnote placeholder="Note – fx hvad der er lavet, eller hvad der mangler" style="margin-top:8px;min-height:56px">${esc(r.n || "")}</textarea>
+    ${r.at && (r.d || r.n) ? `<div class="umeta"><span>${esc(r.by || "")} · ${fmtAt(r.at)}</span></div>` : ""}
+  </div>`;
+}
+function viewFmg(filter) {
+  const done = FMG.filter((f) => rec(f.id).d).length;
+  head("Mangelliste", `FMG · ${done} af ${FMG.length} udbedret`, true);
+  const show = FMG.filter((f) => filter === "alle" || (filter === "ok") === !!rec(f.id).d);
+  let html = `<div class="chips">${[["alle", `Alle ${FMG.length}`], ["mangler", `Mangler ${FMG.length - done}`], ["ok", `Udbedret ${done}`]]
+    .map(([k, t]) => `<button class="chip ${filter === k ? "on" : ""}" data-go="mangler/${k}">${t}</button>`).join("")}</div>`;
+  if (!show.length) html += `<p class="muted">Ingen mangler her.</p>`;
+  for (const a of [...new Set(FMG.map((f) => f.area))]) { const l = show.filter((f) => f.area === a); if (l.length) html += `<h2>${a} <span class="muted small">(${l.length})</span></h2>` + l.map(fmgHtml).join(""); }
+  html += `<div class="btnrow"><button class="btn primary" id="btnFmgPdf">Lav PDF med mangellisten</button></div>
+    <p class="muted small">Manglerne er fra Dalux: Forenings-mangelgennemgang, Stejlepladsen etape 1. Billederne ligger i Dalux under samme FMG-nummer.</p>`;
+  $("#main").innerHTML = html;
+  $("#btnFmgPdf").onclick = () => { fmgFlush(); busy($("#btnFmgPdf"), "Laver PDF …", async () => deliver(await fmgPdf(), "Mangelliste FMG.pdf", "application/pdf")); };
+}
+function fmgFlush() {
+  clearTimeout(fmgT);
+  document.querySelectorAll("textarea[data-fmgnote]").forEach((el) => { const id = el.closest("[data-fmg]").dataset.fmg; if ((rec(id).n || "") !== el.value) change(id, { n: el.value }); });
+}
+let fmgT;
+document.addEventListener("input", (e) => { if (e.target.matches && e.target.matches("textarea[data-fmgnote]")) { clearTimeout(fmgT); fmgT = setTimeout(fmgFlush, 600); } });
+document.addEventListener("focusout", (e) => { if (e.target.matches && e.target.matches("textarea[data-fmgnote]")) fmgFlush(); });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-fmgdone]"); if (!b) return;
+  const card = b.closest("[data-fmg]"), id = card.dataset.fmg, f = FMG.find((x) => x.id === id);
+  fmgFlush(); change(id, { d: !rec(id).d });
+  const tmp = document.createElement("div"); tmp.innerHTML = fmgHtml(f); card.replaceWith(tmp.firstElementChild);
+  const done = FMG.filter((x) => rec(x.id).d).length, chips = document.querySelectorAll(".chips .chip");
+  $("#subtitle").textContent = `FMG · ${done} af ${FMG.length} udbedret`;
+  if (chips.length === 3) { chips[1].textContent = `Mangler ${FMG.length - done}`; chips[2].textContent = `Udbedret ${done}`; }
+});
+async function fmgPdf() {
+  const JsPDF = await pdfLib(), doc = new JsPDF({ unit: "mm", format: "a4" });
+  const done = FMG.filter((f) => rec(f.id).d).length;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(18, 53, 91); doc.text(pdfTxt("Mangelliste (FMG) - Stejlepladsen etape 1"), 14, 18);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(60); doc.text(pdfTxt(`Forenings-mangelgennemgang. ${done} af ${FMG.length} mangler udbedret.`), 14, 24);
+  doc.autoTable({ startY: 29, head: [["Nr.", "Sted", "Mangel", "Udbedret", "Note"]],
+    body: FMG.map((f) => { const r = rec(f.id); return [f.nr, pdfTxt(f.sted), pdfTxt(f.t + (f.b ? "\n" + f.b : "")), r.d ? CHK : "", pdfTxt(r.n || "")]; }),
+    margin: { left: 14, right: 14, bottom: 16 }, theme: "grid", rowPageBreak: "avoid",
+    styles: { font: "helvetica", fontSize: 9, cellPadding: 1.6, overflow: "linebreak", textColor: 20, lineColor: 190, lineWidth: 0.1 },
+    headStyles: { fillColor: [18, 53, 91], textColor: 255, fontStyle: "bold" }, columnStyles: { 0: { cellWidth: 15 }, 1: { cellWidth: 30 }, 3: { cellWidth: 18 } },
+    didParseCell: (d) => { if (d.section === "body" && d.cell.raw === CHK) d.cell.text = [""]; },
+    didDrawCell: (d) => {
+      if (d.section !== "body" || d.cell.raw !== CHK) return;
+      const x = d.cell.x + d.cell.width / 2, yy = d.cell.y + d.cell.height / 2;
+      doc.setDrawColor(11, 107, 47); doc.setLineWidth(0.55); doc.setLineCap("round"); doc.setLineJoin("round");
+      doc.lines([[1.2, 1.3], [2.3, -3]], x - 1.8, yy + 0.2, [1, 1], "S"); doc.setLineWidth(0.1);
+    } });
+  pdfFooter(doc, "Stejlepladsen etape 1 · mangelliste FMG");
+  return doc.output("blob");
+}
 function csv() {
   const q = (s) => `"${String(s == null ? "" : s).replace(/"/g, '""').replace(/\r?\n/g, " ")}"`;
   const head = ["Liste", "Opgang", "Etage", "Bolig", "Boligtype", "Termostat", "Termostattype", "Telestat på auto", "Anden fejl", "Note", "Fejl udbedret", "Hvad var fejlen", "Tjekket af", "Dato"];
