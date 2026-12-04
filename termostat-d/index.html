@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Termostat-tjek område D</title>
+<title>Stejlepladsen etape 1 – opgaver</title>
 <meta name="theme-color" content="#12355b">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Termostat D">
+<meta name="apple-mobile-web-app-title" content="SP1 opgaver">
 <style>
 :root{--blue:#12355b;--blue2:#1d5a99;--bg:#eef1f5;--card:#fff;--text:#111;--muted:#4a5562;--line:#c9d1db;
   --red:#b3001b;--redbg:#ffe3e6;--green:#0b6b2f;--greenbg:#dcf3e3;--orange:#8a4b00;--orangebg:#fff0d6;
@@ -135,7 +135,7 @@ label.f{display:block;font-weight:700;margin:10px 0 4px}
 /* Termostat-tjek område D – midlertidig app til omfortrådning og funktionstest af termostat i badekabiner.
  * Deler data med holdet via samme Supabase-projekt og samme fælles kode som Stejlepladsen-appen.
  * Alle rækker ligger i tabellen "meta" med nøgler, der starter med "termD:" – de kan slettes samlet, når arbejdet er afleveret. */
-const APP_VERSION = "1.13";   // skal være det samme tal som i version.json – ret begge ved hver ny version
+const APP_VERSION = "1.14";   // skal være det samme tal som i version.json – ret begge ved hver ny version
 const CFG = {
   url: "https://zaktjknwboubewatrhlj.supabase.co",
   key: "sb_publishable_0cosreRI4xExKF1ZPzbhMg_tSB4Uozw",
@@ -359,13 +359,15 @@ function render(keepScroll) {
   else if (p[0] === "rapport") viewRapport();
   else if (p[0] === "ks") viewKs();
   else if (p[0] === "mangler") viewFmg(p[1] || "alle");
-  else viewHome();
+  else if (p[0] === "termostat") viewHome();
+  else viewMenu();
   if (keepScroll) window.scrollTo(0, y);
 }
+const TERMO_VIEWS = ["termostat", "o", "liste", "rapport", "ks"];
 function head(title, sub, back) {
   $("#title").textContent = title; $("#subtitle").textContent = sub || "";
   $("#btnBack").classList.toggle("ghost", !back);
-  $("#btnMenu").classList.toggle("ghost", !SESSION && !LOCAL_ONLY);
+  $("#btnMenu").classList.toggle("ghost", (!SESSION && !LOCAL_ONLY) || !TERMO_VIEWS.includes(route()[0]));   // "Lister" hører til termostat-tjekket
 }
 let typedName = "";
 function viewLogin(err) {
@@ -409,8 +411,24 @@ function countsHtml(c, base) {
     <button class="cnt" data-go="${base}mangler"><b>${c.mangler}</b><span>Mangler</span></button></div>`;
 }
 const barHtml = (c) => `<div class="bar"><i class="g" style="width:${c.n ? (100 * c.ok / c.n) : 0}%"></i><i class="r" style="width:${c.n ? (100 * c.fejl / c.n) : 0}%"></i></div>`;
+// Hovedmenu: én knap pr. mindre opgave. Ny opgave = ny knap her + egen side.
+function viewMenu() {
+  head("Stejlepladsen etape 1", "Opgaver", false);
+  const c = count(UNITS), done = FMG.filter((f) => rec(f.id).d).length;
+  $("#main").innerHTML = `
+    <div class="sync" id="syncLine"></div>
+    <button class="tile ${c.mangler === 0 ? "done" : ""}" data-go="termostat" style="width:100%;margin-bottom:10px"><b>Termostat-tjek</b>
+      <span class="sub">Område D · badekabiner · ${c.ok + c.fejl} af ${c.n} tjekket${c.fejl ? ` · ${c.fejl} fejl` : ""}</span>${barHtml(c)}</button>
+    <button class="tile ${done === FMG.length ? "done" : ""}" data-go="mangler" style="width:100%;margin-bottom:10px"><b>Mangelliste (FMG)</b>
+      <span class="sub">Forenings-mangelgennemgang · ${done} af ${FMG.length} udbedret</span>${barHtml({ n: FMG.length, ok: done, fejl: 0 })}</button>
+    <p class="muted small" style="margin-top:18px">Version ${APP_VERSION} · <button class="ulink" id="btnReload">Hent nyeste version</button></p>
+    <p class="muted small">Logget på som ${esc(MY_NAME)}. <button class="ulink" id="btnLogout">${SESSION ? "Skift navn / log af" : "Forbind til holdet"}</button></p>`;
+  updateSync();
+  $("#btnReload").onclick = () => location.reload();
+  $("#btnLogout").onclick = () => { SESSION = null; LOCAL_ONLY = false; store.set("session", null); store.set("local", false); render(); };
+}
 function viewHome() {
-  head("Termostat-tjek", "Område D · badekabiner", false);
+  head("Termostat-tjek", "Område D · badekabiner", true);
   const c = count(UNITS);
   $("#main").innerHTML = `
     <div class="sync" id="syncLine"></div>
@@ -419,7 +437,6 @@ function viewHome() {
       ${countsHtml(c, "liste/")}
     </div>
     <button class="btn" data-go="ks" style="margin-bottom:4px">📷 Billeddokumentation (KS) · ${KS_IDS.filter((i) => rec(i).f).length} før · ${KS_IDS.filter((i) => rec(i).e).length} efter</button>
-    <button class="btn" data-go="mangler" style="margin:10px 0 4px">📋 Mangelliste (FMG) · ${FMG.filter((f) => rec(f.id).d).length} af ${FMG.length} udbedret</button>
     <h2>Opgange</h2>
     <div class="grid">${OPGANGE.map((o) => {
       const k = count(UNITS.filter((u) => u.o === o));
@@ -431,11 +448,8 @@ function viewHome() {
     <div class="btnrow"><button class="btn primary" data-go="rapport">Rapport</button></div>
     <p class="muted small">Opgave i hver bolig: omfortråd termostaten i badekabinen, test at den tænder og slukker, og sørg for at telestaten står på auto, når I går. En bolig er først OK, når både termostat og telestat er krydset af.
     Boligernes navne (tv./th. og numre) er foreslåede ud fra tegningen – tryk <b>Ret navn</b>, hvis de er byttet om.</p>
-    <p class="muted small">Version ${APP_VERSION} · <button class="ulink" id="btnReload">Hent nyeste version</button></p>
-    <p class="muted small">Logget på som ${esc(MY_NAME)}. <button class="ulink" id="btnLogout">${SESSION ? "Skift navn / log af" : "Forbind til holdet"}</button></p>`;
+`;
   updateSync();
-  $("#btnReload").onclick = () => location.reload();
-  $("#btnLogout").onclick = () => { SESSION = null; LOCAL_ONLY = false; store.set("session", null); store.set("local", false); render(); };
 }
 function unitHtml(u) {
   const r = rec(u.id), st = status(u.id);
@@ -854,7 +868,7 @@ document.addEventListener("focusout", (e) => {
   if (nf) { clearTimeout(noteT); const id = e.target.closest(".unit").dataset.id; if ((rec(id)[nf] || "") !== e.target.value) change(id, { [nf]: e.target.value }); }
   if (pendingRender) setTimeout(() => { if (pendingRender && $("#dialog").hidden) { pendingRender = false; render(true); } }, 400);
 });
-$("#btnBack").onclick = () => { go("hjem"); };
+$("#btnBack").onclick = () => { go(["o", "liste", "rapport", "ks"].includes(route()[0]) ? "termostat" : "hjem"); };
 $("#btnMenu").onclick = () => go("liste/fejl");
 window.addEventListener("hashchange", () => { $("#dialog").hidden = true; render(); window.scrollTo(0, 0); });
 window.addEventListener("online", () => syncSoon(400));
