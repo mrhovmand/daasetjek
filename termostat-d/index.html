@@ -88,6 +88,10 @@ th{background:#e6ebf2}
 label.f{display:block;font-weight:700;margin:10px 0 4px}
 .err{color:var(--red);font-weight:600;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;font-size:16px;max-width:90%}
+.fmgimgs{display:flex;gap:8px;margin:0 0 10px}
+.fmgimgs button{flex:1;max-width:34%;aspect-ratio:1;padding:0;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:#f6f8fb;position:relative}
+.fmgimgs img{width:100%;height:100%;object-fit:cover;display:block}
+.fmgimgs span{position:absolute;left:0;right:0;bottom:0;background:rgba(18,53,91,.85);color:#fff;font-size:12px;font-weight:700;padding:2px 0}
 .rhead{display:none}
 .kspair{display:flex;gap:10px;margin-top:10px}
 .ksbox{flex:1;min-width:0}
@@ -131,7 +135,7 @@ label.f{display:block;font-weight:700;margin:10px 0 4px}
 /* Termostat-tjek område D – midlertidig app til omfortrådning og funktionstest af termostat i badekabiner.
  * Deler data med holdet via samme Supabase-projekt og samme fælles kode som Stejlepladsen-appen.
  * Alle rækker ligger i tabellen "meta" med nøgler, der starter med "termD:" – de kan slettes samlet, når arbejdet er afleveret. */
-const APP_VERSION = "1.12";   // skal være det samme tal som i version.json – ret begge ved hver ny version
+const APP_VERSION = "1.13";   // skal være det samme tal som i version.json – ret begge ved hver ny version
 const CFG = {
   url: "https://zaktjknwboubewatrhlj.supabase.co",
   key: "sb_publishable_0cosreRI4xExKF1ZPzbhMg_tSB4Uozw",
@@ -169,6 +173,7 @@ const FMG = [
   {"id": "fmg16", "nr": "FMG16", "area": "D4/D5", "sted": "D4/D5 · Kælder", "t": "For stort inførings hul", "b": "Indføringshul er for stort"},
   {"id": "fmg17", "nr": "FMG17", "area": "D4/D5", "sted": "D4/D5 · Kælder", "t": "Brandlukning", "b": ""}
 ];
+const FMG_PHOTOS = {"fmg30":1,"fmg29":1,"fmg28":2,"fmg27":1,"fmg26":1,"fmg25":1,"fmg23":1,"fmg22":1,"fmg21":1,"fmg20":2,"fmg19":1,"fmg18":2,"fmg17":1,"fmg16":1,"fmg15":1,"fmg14":2,"fmg13":1,"fmg12":1,"fmg11":1,"fmg10":1,"fmg9":1,"fmg8":2,"fmg7":2,"fmg5":2,"fmg2":2,"fmg1":2};   // antal Dalux-billeder pr. mangel (filer i mappen fmg/)
 const SHARED_IDS = [...KS_IDS, "obs", ...FMG.map((f) => f.id)];        // delte poster, der ikke er boliger
 // Generelle observationer – står øverst i rapporten og kan rettes på rapportsiden
 const DEFAULT_OBS = `Ved gennemgangen har vi set de samme fejl gå igen i boligerne.
@@ -727,6 +732,7 @@ function fmgHtml(f) {
   return `<div class="unit ${r.d ? "ok" : ""}" data-fmg="${f.id}">
     <div class="uhead"><div class="uname">${esc(f.t)}</div><span class="muted small">${f.nr}</span></div>
     <div class="utype">${esc(f.sted)}${f.b ? ` · ${esc(f.b)}` : ""}</div>
+    <div class="fmgimgs">${Array.from({ length: FMG_PHOTOS[f.id] || 0 }, (_, i) => `<button data-fmgimg="fmg/${f.id}-${i + 1}.jpg"><img loading="lazy" alt="Billede fra Dalux" src="fmg/${f.id}-${i + 1}.jpg"></button>`).join("")}<button data-fmgimg="fmg/${f.id}-kort.jpg"><img loading="lazy" alt="Placering på tegning" src="fmg/${f.id}-kort.jpg"><span>Placering</span></button></div>
     <button class="pick ok ${r.d ? "on" : ""}" data-fmgdone style="width:100%;min-height:56px">${r.d ? "✓ Udbedret" : "Markér som udbedret"}</button>
     <textarea data-fmgnote placeholder="Note – fx hvad der er lavet, eller hvad der mangler" style="margin-top:8px;min-height:56px">${esc(r.n || "")}</textarea>
     ${r.at && (r.d || r.n) ? `<div class="umeta"><span>${esc(r.by || "")} · ${fmtAt(r.at)}</span></div>` : ""}
@@ -741,7 +747,7 @@ function viewFmg(filter) {
   if (!show.length) html += `<p class="muted">Ingen mangler her.</p>`;
   for (const a of [...new Set(FMG.map((f) => f.area))]) { const l = show.filter((f) => f.area === a); if (l.length) html += `<h2>${a} <span class="muted small">(${l.length})</span></h2>` + l.map(fmgHtml).join(""); }
   html += `<div class="btnrow"><button class="btn primary" id="btnFmgPdf">Lav PDF med mangellisten</button></div>
-    <p class="muted small">Manglerne er fra Dalux: Forenings-mangelgennemgang, Stejlepladsen etape 1. Billederne ligger i Dalux under samme FMG-nummer.</p>`;
+    <p class="muted small">Manglerne er fra Dalux: Forenings-mangelgennemgang, Stejlepladsen etape 1. Tryk på et billede for at se det stort.</p>`;
   $("#main").innerHTML = html;
   $("#btnFmgPdf").onclick = () => { fmgFlush(); busy($("#btnFmgPdf"), "Laver PDF …", async () => deliver(await fmgPdf(), "Mangelliste FMG.pdf", "application/pdf")); };
 }
@@ -753,6 +759,9 @@ let fmgT;
 document.addEventListener("input", (e) => { if (e.target.matches && e.target.matches("textarea[data-fmgnote]")) { clearTimeout(fmgT); fmgT = setTimeout(fmgFlush, 600); } });
 document.addEventListener("focusout", (e) => { if (e.target.matches && e.target.matches("textarea[data-fmgnote]")) fmgFlush(); });
 document.addEventListener("click", (e) => {
+  const im = e.target.closest("[data-fmgimg]");
+  if (im) { $("#dbox").innerHTML = `<img id="bigimg" alt="" src="${im.dataset.fmgimg}"><div class="btnrow"><button class="btn small" id="dCancel">Luk</button></div>`;
+    $("#dialog").hidden = false; $("#dCancel").onclick = () => { $("#dialog").hidden = true; }; return; }
   const b = e.target.closest("[data-fmgdone]"); if (!b) return;
   const card = b.closest("[data-fmg]"), id = card.dataset.fmg, f = FMG.find((x) => x.id === id);
   fmgFlush(); change(id, { d: !rec(id).d });
