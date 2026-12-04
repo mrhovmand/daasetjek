@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stejlepladsen etape 1 – opgaver</title>
+<title>SP2 Adhoc</title>
 <meta name="theme-color" content="#12355b">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="SP1 opgaver">
+<meta name="apple-mobile-web-app-title" content="SP2 Adhoc">
 <style>
 :root{--blue:#12355b;--blue2:#1d5a99;--bg:#eef1f5;--card:#fff;--text:#111;--muted:#4a5562;--line:#c9d1db;
   --red:#b3001b;--redbg:#ffe3e6;--green:#0b6b2f;--greenbg:#dcf3e3;--orange:#8a4b00;--orangebg:#fff0d6;
@@ -121,7 +121,7 @@ label.f{display:block;font-weight:700;margin:10px 0 4px}
 <div id="topwrap">
 <header id="top">
   <button id="btnBack" class="topbtn tb-back" aria-label="Tilbage">‹</button>
-  <div id="titles"><div id="title">Termostat-tjek</div><div id="subtitle">Område D</div></div>
+  <div id="titles"><div id="title">SP2 Adhoc</div><div id="subtitle">Opgaver</div></div>
   <button id="btnMenu" class="topbtn" aria-label="Lister og rapport">Lister</button>
 </header>
 <div id="updateBar" hidden><span>Der er en ny version. Dine registreringer bevares.</span><button id="btnUpdate">Opdater nu</button></div>
@@ -135,7 +135,7 @@ label.f{display:block;font-weight:700;margin:10px 0 4px}
 /* Termostat-tjek område D – midlertidig app til omfortrådning og funktionstest af termostat i badekabiner.
  * Deler data med holdet via samme Supabase-projekt og samme fælles kode som Stejlepladsen-appen.
  * Alle rækker ligger i tabellen "meta" med nøgler, der starter med "termD:" – de kan slettes samlet, når arbejdet er afleveret. */
-const APP_VERSION = "1.14";   // skal være det samme tal som i version.json – ret begge ved hver ny version
+const APP_VERSION = "1.15";   // skal være det samme tal som i version.json – ret begge ved hver ny version
 const CFG = {
   url: "https://zaktjknwboubewatrhlj.supabase.co",
   key: "sb_publishable_0cosreRI4xExKF1ZPzbhMg_tSB4Uozw",
@@ -353,7 +353,7 @@ const go = (h) => { if (location.hash === "#" + h) render(); else location.hash 
 function render(keepScroll) {
   const y = window.scrollY;
   const p = route();
-  if (!SESSION && !LOCAL_ONLY) { head("Termostat-tjek", "Område D", false); viewLogin(); return; }
+  if (!SESSION && !LOCAL_ONLY) { head("SP2 Adhoc", "Opgaver", false); viewLogin(); return; }
   if (p[0] === "o" && PLAN[p[1]]) viewOpgang(p[1], p[2] || "alle");
   else if (p[0] === "liste") viewListe(p[1] || "fejl");
   else if (p[0] === "rapport") viewRapport();
@@ -413,7 +413,7 @@ function countsHtml(c, base) {
 const barHtml = (c) => `<div class="bar"><i class="g" style="width:${c.n ? (100 * c.ok / c.n) : 0}%"></i><i class="r" style="width:${c.n ? (100 * c.fejl / c.n) : 0}%"></i></div>`;
 // Hovedmenu: én knap pr. mindre opgave. Ny opgave = ny knap her + egen side.
 function viewMenu() {
-  head("Stejlepladsen etape 1", "Opgaver", false);
+  head("SP2 Adhoc", "Opgaver", false);
   const c = count(UNITS), done = FMG.filter((f) => rec(f.id).d).length;
   $("#main").innerHTML = `
     <div class="sync" id="syncLine"></div>
