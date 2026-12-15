@@ -150,7 +150,7 @@ label.f{display:block;font-weight:700;margin:10px 0 4px}
 /* Termostat-tjek område D – midlertidig app til omfortrådning og funktionstest af termostat i badekabiner.
  * Deler data med holdet via samme Supabase-projekt og samme fælles kode som Stejlepladsen-appen.
  * Alle rækker ligger i tabellen "meta" med nøgler, der starter med "termD:" – de kan slettes samlet, når arbejdet er afleveret. */
-const APP_VERSION = "1.18";   // skal være det samme tal som i version.json – ret begge ved hver ny version
+const APP_VERSION = "1.19";   // skal være det samme tal som i version.json – ret begge ved hver ny version
 const CFG = {
   url: "https://zaktjknwboubewatrhlj.supabase.co",
   key: "sb_publishable_0cosreRI4xExKF1ZPzbhMg_tSB4Uozw",
@@ -809,7 +809,7 @@ document.addEventListener("input", (e) => {
  * gemmes i den delte database bag den fælles kode (post "bbdata"); status pr. bolig ligger i "bb<fm-nr>". */
 const bbList = () => (rec("bbdata").items || []);
 const bbId = (x) => "bb" + String(x.nr).toLowerCase().replace(/[^a-z0-9]/g, "");
-const BB_DEF = { tider: "Tirsdag d. 5/1 kl. 10–12\nOnsdag d. 6/1 kl. 10–12\nTirsdag d. 12/1 kl. 10–12",
+const BB_DEF = { tider: "Tirsdag d. 12/1 kl. 10–12\nOnsdag d. 13/1 kl. 10–12\nTorsdag d. 14/1 kl. 10–12",
   sms: "Hej {navn}. Jeg er elektriker på Stejlepladsen og skal ind og udbedre fejlen på gulvvarmen/termostaten på badeværelset hos jer ({adresse}). Det tager ca. 15–30 min. Kan I en af disse tider?\n{tider}\nSvar gerne med den tid, der passer bedst. Mvh. Morten Hovmand" };
 const bbCfg = () => ({ ...BB_DEF, ...(rec("bbcfg").tider !== undefined ? { tider: rec("bbcfg").tider } : {}), ...(rec("bbcfg").sms !== undefined ? { sms: rec("bbcfg").sms } : {}) });
 const bbTimes = () => bbCfg().tider.split("\n").map((l) => l.trim()).filter(Boolean);
