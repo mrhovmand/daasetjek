@@ -150,7 +150,7 @@ label.f{display:block;font-weight:700;margin:10px 0 4px}
 /* Termostat-tjek område D – midlertidig app til omfortrådning og funktionstest af termostat i badekabiner.
  * Deler data med holdet via samme Supabase-projekt og samme fælles kode som Stejlepladsen-appen.
  * Alle rækker ligger i tabellen "meta" med nøgler, der starter med "termD:" – de kan slettes samlet, når arbejdet er afleveret. */
-const APP_VERSION = "1.24";   // skal være det samme tal som i version.json – ret begge ved hver ny version
+const APP_VERSION = "1.25";   // skal være det samme tal som i version.json – ret begge ved hver ny version
 const CFG = {
   url: "https://zaktjknwboubewatrhlj.supabase.co",
   key: "sb_publishable_0cosreRI4xExKF1ZPzbhMg_tSB4Uozw",
@@ -810,14 +810,14 @@ document.addEventListener("input", (e) => {
 const bbList = () => (rec("bbdata").items || []);
 const bbId = (x) => "bb" + String(x.nr).toLowerCase().replace(/[^a-z0-9]/g, "");
 const BB_DEF = { tider: "Tirsdag d. 12/1 kl. 8–12\nOnsdag d. 13/1 kl. 8–12\nTorsdag d. 14/1 kl. 8–12",
-  sms: "Hej {navn}. Jeg er elektriker på Stejlepladsen og skal ind og udbedre fejlen på gulvvarmen/termostaten på badeværelset hos jer ({adresse}). Det tager 10–20 min., og der skal være fri adgang til teknikskakten og termostaten på badeværelset. Kan I en af disse dage?\n{tider}\nSvar gerne med den dag, der passer bedst. Passer ingen af dem, så skriv, så finder vi en anden tid. Med venlig hilsen Morten, SIF Gruppen\nRef. {ref}" };
+  sms: "Hej {navn}\n\nJeg er elektriker på Stejlepladsen og skal ind og udbedre fejlen på gulvvarmen/termostaten på badeværelset hos jer ({adresse}). Det tager 10–20 min., og der skal være fri adgang til teknikskakten og termostaten på badeværelset. Kan I en af disse dage?\n{tider}\nSvar gerne med den dag, der passer bedst. Passer ingen af dem, så skriv, så finder vi en anden tid.\n\nMed venlig hilsen Morten, SIF Gruppen\nRef. {ref}" };
 const bbCfg = () => ({ ...BB_DEF, ...(rec("bbcfg").tider !== undefined ? { tider: rec("bbcfg").tider } : {}), ...(rec("bbcfg").sms !== undefined ? { sms: rec("bbcfg").sms } : {}) });
 const bbTimes = () => bbCfg().tider.split("\n").map((l) => l.trim()).filter(Boolean);
 const telHref = (n) => "tel:" + String(n).replace(/[^\d+]/g, "");
 const telShow = (n) => { const d = String(n).replace(/[^\d+]/g, ""); return d.startsWith("+") ? d.replace(/^(\+\d{2})(\d{3})(\d{2})(\d{3})$/, "$1 $2 $3 $4") : d.replace(/(\d{2})(?=\d)/g, "$1 "); };
 function bbSms(x) {
   const first = String(x.navn || "").split(/[\/&,]| og /)[0].trim().split(" ")[0] || "";
-  return bbCfg().sms.replace(/\{navn\}/g, first).replace(/ \./g, ".").replace(/\{adresse\}/g, x.adr || "").replace(/\{ref\}/g, x.nr || "").replace(/\{tider\}/g, bbTimes().map((t) => "• " + t).join("\n")).replace(/Hej \./, "Hej.");
+  return bbCfg().sms.replace(/\{navn\}/g, first).replace(/ \./g, ".").replace(/\{adresse\}/g, x.adr || "").replace(/\{ref\}/g, x.nr || "").replace(/\{tider\}/g, bbTimes().map((t) => "• " + t).join("\n")).replace(/Hej \./, "Hej.").replace(/^Hej \n/, "Hej\n");
 }
 function bbHtml(x) {
   const id = bbId(x), r = rec(id), tl = x.tlf || [];
