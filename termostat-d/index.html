@@ -150,7 +150,7 @@ label.f{display:block;font-weight:700;margin:10px 0 4px}
 /* Termostat-tjek område D – midlertidig app til omfortrådning og funktionstest af termostat i badekabiner.
  * Deler data med holdet via samme Supabase-projekt og samme fælles kode som Stejlepladsen-appen.
  * Alle rækker ligger i tabellen "meta" med nøgler, der starter med "termD:" – de kan slettes samlet, når arbejdet er afleveret. */
-const APP_VERSION = "1.20";   // skal være det samme tal som i version.json – ret begge ved hver ny version
+const APP_VERSION = "1.21";   // skal være det samme tal som i version.json – ret begge ved hver ny version
 const CFG = {
   url: "https://zaktjknwboubewatrhlj.supabase.co",
   key: "sb_publishable_0cosreRI4xExKF1ZPzbhMg_tSB4Uozw",
@@ -810,14 +810,14 @@ document.addEventListener("input", (e) => {
 const bbList = () => (rec("bbdata").items || []);
 const bbId = (x) => "bb" + String(x.nr).toLowerCase().replace(/[^a-z0-9]/g, "");
 const BB_DEF = { tider: "Tirsdag d. 12/1 kl. 8–12\nOnsdag d. 13/1 kl. 8–12\nTorsdag d. 14/1 kl. 8–12",
-  sms: "Hej {navn}. Jeg er elektriker på Stejlepladsen og skal ind og udbedre fejlen på gulvvarmen/termostaten på badeværelset hos jer ({adresse}). Det tager ca. 10 min. Kan I en af disse dage?\n{tider}\nSvar gerne med den dag, der passer bedst. Passer ingen af dem, så skriv, så finder vi en anden tid. Mvh. Morten Hovmand" };
+  sms: "Hej {navn}. Jeg er elektriker på Stejlepladsen og skal ind og udbedre fejlen på gulvvarmen/termostaten på badeværelset hos jer ({adresse}). Det tager ca. 10 min. Kan I en af disse dage?\n{tider}\nSvar gerne med den dag, der passer bedst. Passer ingen af dem, så skriv, så finder vi en anden tid. Mvh. Morten Hovmand\nRef. {ref}" };
 const bbCfg = () => ({ ...BB_DEF, ...(rec("bbcfg").tider !== undefined ? { tider: rec("bbcfg").tider } : {}), ...(rec("bbcfg").sms !== undefined ? { sms: rec("bbcfg").sms } : {}) });
 const bbTimes = () => bbCfg().tider.split("\n").map((l) => l.trim()).filter(Boolean);
 const telHref = (n) => "tel:" + String(n).replace(/[^\d+]/g, "");
 const telShow = (n) => { const d = String(n).replace(/[^\d+]/g, ""); return d.startsWith("+") ? d.replace(/^(\+\d{2})(\d{3})(\d{2})(\d{3})$/, "$1 $2 $3 $4") : d.replace(/(\d{2})(?=\d)/g, "$1 "); };
 function bbSms(x) {
   const first = String(x.navn || "").split(/[\/&,]| og /)[0].trim().split(" ")[0] || "";
-  return bbCfg().sms.replace(/\{navn\}/g, first).replace(/ \./g, ".").replace(/\{adresse\}/g, x.adr || "").replace(/\{tider\}/g, bbTimes().map((t) => "• " + t).join("\n")).replace(/Hej \./, "Hej.");
+  return bbCfg().sms.replace(/\{navn\}/g, first).replace(/ \./g, ".").replace(/\{adresse\}/g, x.adr || "").replace(/\{ref\}/g, x.nr || "").replace(/\{tider\}/g, bbTimes().map((t) => "• " + t).join("\n")).replace(/Hej \./, "Hej.");
 }
 function bbHtml(x) {
   const id = bbId(x), r = rec(id), tl = x.tlf || [];
@@ -863,7 +863,7 @@ function viewBb(filter) {
     <details class="card"><summary style="font-weight:700;cursor:pointer">Tider og sms-tekst</summary>
       <label class="f" for="bbTider">Tider vi tilbyder (én pr. linje)</label><textarea id="bbTider" style="min-height:84px">${esc(bbCfg().tider)}</textarea>
       <label class="f" for="bbSmsT">Sms-tekst</label><textarea id="bbSmsT" style="min-height:170px;font-size:16px">${esc(bbCfg().sms)}</textarea>
-      <p class="muted small">{navn}, {adresse} og {tider} bliver udfyldt for hver beboer. Sms-knappen åbner Beskeder med teksten klar – du trykker selv send.</p>
+      <p class="muted small">{navn}, {adresse}, {tider} og {ref} (FM-nummeret) bliver udfyldt for hver beboer. Sms-knappen åbner Beskeder med teksten klar – du trykker selv send.</p>
       <div class="btnrow"><button class="btn small primary" id="bbCfgSave">Gem tider og tekst</button></div></details>
     ${show.length ? show.map(bbHtml).join("") : `<p class="muted">Ingen boliger her.</p>`}
     <div class="btnrow"><button class="btn" id="bbCopy">Kopiér telefonlisten som tekst</button></div>
