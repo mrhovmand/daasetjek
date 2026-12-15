@@ -98,6 +98,15 @@ label.f{display:block;font-weight:700;margin:10px 0 4px}
 .fmgimgs .addimg{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border:2px dashed var(--line);border-radius:10px;background:#f6f8fb;color:var(--blue);font-weight:700;font-size:15px;cursor:pointer;position:relative}
 .fmgimgs .addimg input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .fmgimgs .load{position:static;background:none;color:var(--muted);font-weight:400}
+.bbtel{display:flex;gap:8px;margin:6px 0}
+.bbtel a{flex:1;display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;border:2px solid var(--blue);color:var(--blue);font-weight:700;font-size:17px;text-decoration:none;background:#fff;text-align:center;padding:4px 6px}
+.bbtel a.sms{flex:0 0 30%}
+.bbchecks{display:flex;gap:8px;margin-top:8px}
+.bbchecks label{flex:1;min-width:0;margin-top:0;font-size:14px;gap:5px;padding:6px 6px}
+.bbchecks input{width:22px;height:22px}
+.timechips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.timechips button{min-height:44px;border-radius:22px;border:2px solid var(--line);background:#fff;font-weight:600;font-size:15px;padding:0 12px}
+.timechips button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .rhead{display:none}
 .kspair{display:flex;gap:10px;margin-top:10px}
 .ksbox{flex:1;min-width:0}
@@ -141,7 +150,7 @@ label.f{display:block;font-weight:700;margin:10px 0 4px}
 /* Termostat-tjek område D – midlertidig app til omfortrådning og funktionstest af termostat i badekabiner.
  * Deler data med holdet via samme Supabase-projekt og samme fælles kode som Stejlepladsen-appen.
  * Alle rækker ligger i tabellen "meta" med nøgler, der starter med "termD:" – de kan slettes samlet, når arbejdet er afleveret. */
-const APP_VERSION = "1.17";   // skal være det samme tal som i version.json – ret begge ved hver ny version
+const APP_VERSION = "1.18";   // skal være det samme tal som i version.json – ret begge ved hver ny version
 const CFG = {
   url: "https://zaktjknwboubewatrhlj.supabase.co",
   key: "sb_publishable_0cosreRI4xExKF1ZPzbhMg_tSB4Uozw",
@@ -316,7 +325,7 @@ async function syncNow() {
       for (const row of rows) {
         if (!max || parseTs(row.updated_at) > parseTs(max)) max = row.updated_at;
         const id = row.key.slice(CFG.prefix.length);
-        if ((!UNIT.has(id) && !SHARED_IDS.includes(id)) || row.deleted || !row.value) continue;
+        if ((!UNIT.has(id) && !SHARED_IDS.includes(id) && !/^bb/.test(id)) || row.deleted || !row.value) continue;
         const loc = rec(id), rem = row.value;
         if (DIRTY.has(id) && (loc.at || "") >= (rem.at || "")) continue;      // min egen er nyere
         if (JSON.stringify(loc) !== JSON.stringify(rem)) { DATA[id] = rem; DIRTY.delete(id); changed = true; }
@@ -372,6 +381,7 @@ function render(keepScroll) {
   else if (p[0] === "rapport") viewRapport();
   else if (p[0] === "ks") viewKs();
   else if (p[0] === "mangler") viewFmg(p[1] || "alle");
+  else if (p[0] === "beboere") viewBb(p[1] || "alle");
   else if (p[0] === "termostat") viewHome();
   else viewMenu();
   if (keepScroll) window.scrollTo(0, y);
@@ -434,6 +444,8 @@ function viewMenu() {
       <span class="sub">Område D · badekabiner · ${c.ok + c.fejl} af ${c.n} tjekket${c.fejl ? ` · ${c.fejl} fejl` : ""}</span>${barHtml(c)}</button>
     <button class="tile ${done === FMG.length ? "done" : ""}" data-go="mangler" style="width:100%;margin-bottom:10px"><b>Mangelliste (FMG)</b>
       <span class="sub">Forenings-mangelgennemgang · ${done} af ${FMG.length} udbedret</span>${barHtml({ n: FMG.length, ok: done, fejl: 0 })}</button>
+    <button class="tile ${bbList().length && bbList().every((x) => rec(bbId(x)).d) ? "done" : ""}" data-go="beboere" style="width:100%;margin-bottom:10px"><b>Termostater – beboede boliger</b>
+      <span class="sub">${bbList().length ? `Funktionsmangler (FM) · ${bbList().filter((x) => rec(bbId(x)).k).length} af ${bbList().length} kontaktet · ${bbList().filter((x) => rec(bbId(x)).a).length} aftaler` : "Funktionsmangler (FM) · beboerlisten er ikke indlæst endnu"}</span></button>
     <p class="muted small" style="margin-top:18px">Version ${APP_VERSION} · <button class="ulink" id="btnReload">Hent nyeste version</button></p>
     <p class="muted small">Logget på som ${esc(MY_NAME)}. <button class="ulink" id="btnLogout">${SESSION ? "Skift navn / log af" : "Forbind til holdet"}</button></p>`;
   updateSync();
@@ -792,6 +804,93 @@ document.addEventListener("input", (e) => {
   const id = e.target.closest("[data-ks]").dataset.ks, v = e.target.value;
   clearTimeout(ksT); ksT = setTimeout(() => change(id, { txt: v }), 500);
 });
+/* ---------- Beboede boliger (FM): telefonliste, kontaktet/aftale/udført ----------
+ * Navne, telefonnumre og adresser står IKKE i koden (adressen er offentlig). De indlæses fra en fil og
+ * gemmes i den delte database bag den fælles kode (post "bbdata"); status pr. bolig ligger i "bb<fm-nr>". */
+const bbList = () => (rec("bbdata").items || []);
+const bbId = (x) => "bb" + String(x.nr).toLowerCase().replace(/[^a-z0-9]/g, "");
+const BB_DEF = { tider: "Tirsdag d. 5/1 kl. 10–12\nOnsdag d. 6/1 kl. 10–12\nTirsdag d. 12/1 kl. 10–12",
+  sms: "Hej {navn}. Jeg er elektriker på Stejlepladsen og skal ind og udbedre fejlen på gulvvarmen/termostaten på badeværelset hos jer ({adresse}). Det tager ca. 15–30 min. Kan I en af disse tider?\n{tider}\nSvar gerne med den tid, der passer bedst. Mvh. Morten Hovmand" };
+const bbCfg = () => ({ ...BB_DEF, ...(rec("bbcfg").tider !== undefined ? { tider: rec("bbcfg").tider } : {}), ...(rec("bbcfg").sms !== undefined ? { sms: rec("bbcfg").sms } : {}) });
+const bbTimes = () => bbCfg().tider.split("\n").map((l) => l.trim()).filter(Boolean);
+const telHref = (n) => "tel:" + String(n).replace(/[^\d+]/g, "");
+const telShow = (n) => { const d = String(n).replace(/[^\d+]/g, ""); return d.startsWith("+") ? d.replace(/^(\+\d{2})(\d{3})(\d{2})(\d{3})$/, "$1 $2 $3 $4") : d.replace(/(\d{2})(?=\d)/g, "$1 "); };
+function bbSms(x) {
+  const first = String(x.navn || "").split(/[\/&,]| og /)[0].trim().split(" ")[0] || "";
+  return bbCfg().sms.replace(/\{navn\}/g, first).replace(/ \./g, ".").replace(/\{adresse\}/g, x.adr || "").replace(/\{tider\}/g, bbTimes().map((t) => "• " + t).join("\n")).replace(/Hej \./, "Hej.");
+}
+function bbHtml(x) {
+  const id = bbId(x), r = rec(id), tl = x.tlf || [];
+  return `<div class="unit ${r.d ? "ok" : ""}" data-bb="${id}">
+    <div class="uhead"><div class="uname">${esc(x.adr)}</div><span class="muted small">${esc(x.nr)}</span></div>
+    <div class="utype">${esc(x.mangel || "")}</div>
+    <div><b>${esc(x.navn || "Navn mangler")}</b></div>
+    ${tl.map((n) => `<div class="bbtel"><a href="${telHref(n)}">📞 ${esc(telShow(n))}</a><a class="sms" href="sms:${String(n).replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(bbSms(x))}" data-bbsms>Sms</a></div>`).join("")}
+    ${!tl.length ? `<div class="warn">Telefonnummer mangler${x.mail ? "" : " – ingen kontaktinfo i Dalux"}</div>` : ""}
+    ${x.mail ? `<div class="small" style="margin:4px 0"><a href="mailto:${esc(x.mail)}?subject=${encodeURIComponent("Tid til udbedring af gulvvarme – " + (x.adr || ""))}&body=${encodeURIComponent(bbSms(x))}">✉️ ${esc(x.mail)}</a></div>` : ""}
+    ${x.note ? `<div class="small muted" style="margin:4px 0">${esc(x.note)}</div>` : ""}
+    <div class="bbchecks">
+      <label class="check tele ${r.k ? "on" : ""}"><input type="checkbox" data-bbact="k" ${r.k ? "checked" : ""}> Kontaktet</label>
+      <label class="check tele ${r.a ? "on" : ""}"><input type="checkbox" data-bbact="a" ${r.a ? "checked" : ""}> Aftale</label>
+      <label class="check tele ${r.d ? "on" : ""}"><input type="checkbox" data-bbact="d" ${r.d ? "checked" : ""}> Udført</label>
+    </div>
+    ${r.a ? `<div class="timechips">${bbTimes().map((t) => `<button class="${r.t === t ? "on" : ""}" data-bbtime="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}
+    <textarea data-bbnote placeholder="Note – fx anden tid, nøgle hos vicevært, ringer tilbage" style="margin-top:8px;min-height:52px">${esc(r.n || "")}</textarea>
+    ${r.at && (r.k || r.a || r.d || r.n) ? `<div class="umeta"><span>${esc(r.by || "")} · ${fmtAt(r.at)}</span></div>` : ""}
+  </div>`;
+}
+const BB_FILTER = { alle: () => true, ikke: (r) => !r.k, uden: (r) => r.k && !r.a && !r.d, aftale: (r) => r.a && !r.d, udfort: (r) => r.d };
+function viewBb(filter) {
+  if (!BB_FILTER[filter]) filter = "alle";
+  const all = bbList(), n = (k) => all.filter((x) => BB_FILTER[k](rec(bbId(x)))).length;
+  head("Beboede boliger", all.length ? `FM · ${all.filter((x) => rec(bbId(x)).k).length} af ${all.length} kontaktet` : "Funktionsmangler (FM)", true);
+  if (!all.length) {
+    $("#main").innerHTML = `<div class="card"><h2 style="margin-top:4px">Indlæs beboerlisten</h2>
+      <p class="muted small">Navne og telefonnumre ligger ikke i selve appen, fordi appens adresse er offentlig. Indlæs filen <b>beboerliste-FM.json</b> én gang – så gemmes listen bag den fælles kode og kan ses af holdet.</p>
+      <div class="btnrow"><label class="btn primary" style="position:relative">Vælg filen<input type="file" accept=".json,application/json,text/plain" id="bbFile" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
+      <p class="muted small">Eller indsæt filens indhold her:</p><textarea id="bbPaste" style="min-height:90px"></textarea>
+      <div class="btnrow"><button class="btn" id="bbPasteBtn">Indlæs det indsatte</button></div><div class="err" id="bbErr"></div></div>`;
+    const load = (txt) => { try { const j = JSON.parse(txt), items = Array.isArray(j) ? j : j.items;
+        if (!Array.isArray(items) || !items.length || !items.every((x) => x && x.nr && x.adr)) throw new Error("Filen ligner ikke beboerlisten.");
+        change("bbdata", { items }); toast(`${items.length} boliger indlæst`); render(); } catch (e) { $("#bbErr").textContent = e.message.startsWith("Filen") ? e.message : "Kunne ikke læse indholdet – er det den rigtige fil?"; } };
+    $("#bbFile").onchange = async (e) => { if (e.target.files[0]) load(await e.target.files[0].text()); };
+    $("#bbPasteBtn").onclick = () => load($("#bbPaste").value);
+    return;
+  }
+  const show = all.filter((x) => BB_FILTER[filter](rec(bbId(x))));
+  $("#main").innerHTML = `<div class="chips" style="flex-wrap:wrap">${[["alle", "Alle"], ["ikke", "Ikke kontaktet"], ["uden", "Uden aftale"], ["aftale", "Aftale"], ["udfort", "Udført"]]
+      .map(([k, t]) => `<button class="chip ${filter === k ? "on" : ""}" style="flex:1 0 30%" data-go="beboere/${k}">${t} ${n(k)}</button>`).join("")}</div>
+    <details class="card"><summary style="font-weight:700;cursor:pointer">Tider og sms-tekst</summary>
+      <label class="f" for="bbTider">Tider vi tilbyder (én pr. linje)</label><textarea id="bbTider" style="min-height:84px">${esc(bbCfg().tider)}</textarea>
+      <label class="f" for="bbSmsT">Sms-tekst</label><textarea id="bbSmsT" style="min-height:170px;font-size:16px">${esc(bbCfg().sms)}</textarea>
+      <p class="muted small">{navn}, {adresse} og {tider} bliver udfyldt for hver beboer. Sms-knappen åbner Beskeder med teksten klar – du trykker selv send.</p>
+      <div class="btnrow"><button class="btn small primary" id="bbCfgSave">Gem tider og tekst</button></div></details>
+    ${show.length ? show.map(bbHtml).join("") : `<p class="muted">Ingen boliger her.</p>`}
+    <div class="btnrow"><button class="btn" id="bbCopy">Kopiér telefonlisten som tekst</button></div>
+    <p class="muted small">Listen er indlæst fra Dalux (FM-mangler, 15/12-2026). <button class="ulink" id="bbReplace">Indlæs en ny liste</button></p>`;
+  $("#bbCfgSave").onclick = () => { bbFlush(); change("bbcfg", { tider: $("#bbTider").value, sms: $("#bbSmsT").value }); toast("Gemt"); render(true); };
+  $("#bbCopy").onclick = async () => { const txt = all.map((x) => { const r = rec(bbId(x)); return `${x.nr} · ${x.adr} · ${x.navn || "navn mangler"} · ${(x.tlf || []).map(telShow).join(" / ") || x.mail || "ingen kontaktinfo"}${r.d ? " · UDFØRT" : r.a ? " · aftale" + (r.t ? ": " + r.t : "") : r.k ? " · kontaktet" : ""}${r.n ? " · " + r.n : ""}`; }).join("\n");
+    try { await navigator.clipboard.writeText(txt); toast("Kopieret"); } catch (e) { toast("Kunne ikke kopiere"); } };
+  $("#bbReplace").onclick = () => { $("#dbox").innerHTML = `<h3>Indlæs en ny liste?</h3><p class="muted small">Den nuværende liste erstattes. Kryds og noter bliver stående på de FM-numre, der går igen.</p><div class="btnrow"><button class="btn small" id="dCancel">Nej</button><button class="btn small primary" id="dSave">Ja, erstat</button></div>`;
+    $("#dialog").hidden = false; $("#dCancel").onclick = () => { $("#dialog").hidden = true; }; $("#dSave").onclick = () => { $("#dialog").hidden = true; change("bbdata", { items: [] }); render(); }; };
+}
+let bbT;
+function bbFlush() { clearTimeout(bbT); document.querySelectorAll("textarea[data-bbnote]").forEach((el) => { const id = el.closest("[data-bb]").dataset.bb; if ((rec(id).n || "") !== el.value) change(id, { n: el.value }); }); }
+function bbRedraw(id) { const card = document.querySelector(`[data-bb="${id}"]`), x = bbList().find((y) => bbId(y) === id); if (!card || !x) return; const tmp = document.createElement("div"); tmp.innerHTML = bbHtml(x); card.replaceWith(tmp.firstElementChild);
+  const all = bbList(); $("#subtitle").textContent = `FM · ${all.filter((y) => rec(bbId(y)).k).length} af ${all.length} kontaktet`; }
+document.addEventListener("input", (e) => { if (e.target.matches && e.target.matches("textarea[data-bbnote]")) { clearTimeout(bbT); bbT = setTimeout(bbFlush, 600); } });
+document.addEventListener("focusout", (e) => { if (e.target.matches && e.target.matches("textarea[data-bbnote]")) bbFlush(); });
+document.addEventListener("change", (e) => {
+  const k = e.target.dataset && e.target.dataset.bbact; if (!k) return;
+  const id = e.target.closest("[data-bb]").dataset.bb; bbFlush();
+  change(id, k === "a" && !e.target.checked ? { a: false, t: "" } : k === "a" ? { a: true, k: true } : k === "d" && e.target.checked ? { d: true, k: true } : { [k]: e.target.checked });
+  bbRedraw(id);
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-bbtime]"); if (!b) return;
+  const id = b.closest("[data-bb]").dataset.bb; bbFlush(); change(id, { t: rec(id).t === b.dataset.bbtime ? "" : b.dataset.bbtime }); bbRedraw(id);
+});
+
 /* ---------- Mangelliste (FMG): afkrydsning + note pr. mangel ---------- */
 function fmgHtml(f) {
   const r = rec(f.id);
